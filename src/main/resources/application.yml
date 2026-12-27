@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: flowguard
+
+  # Reads .env from the project folder when it exists. Real environment variables win over it.
+  config:
+    import: "optional:file:.env[.properties]"
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/${DB_NAME:flowguard}
+    username: ${DB_USER:flowguard}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    # Flyway owns the schema. Hibernate only checks that our entities match it.
+    hibernate:
+      ddl-auto: validate
+    # Close the database session when the service method ends, not after the response is written.
+    open-in-view: false

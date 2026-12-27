@@ -1,0 +1,13 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Build output
+target/
+
+# IDE and local settings
+.idea/
+*.iml
+.vscode/
+.claude/settings.local.json

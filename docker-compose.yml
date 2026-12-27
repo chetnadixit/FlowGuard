@@ -1,0 +1,23 @@
+services:
+  db:
+    # Alpine includes old time zone names such as Asia/Calcutta, which Windows can send.
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-flowguard}
+      POSTGRES_USER: ${DB_USER:-flowguard}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Copy .env.example to .env and set DB_PASSWORD}
+    ports:
+      # 5433 avoids a clash with a PostgreSQL already installed on 5432.
+      # 127.0.0.1 means other machines on the network cannot connect.
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    volumes:
+      # PostgreSQL 18 images expect the volume here, not at /var/lib/postgresql/data.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db-data:
