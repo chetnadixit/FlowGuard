@@ -18,6 +18,13 @@ spring:
     # Close the database session when the service method ends, not after the response is written.
     open-in-view: false
 
+  # Larger uploads are refused with 413 before our code reads them.
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      # Slightly more, because a request also contains headers around the file.
+      max-request-size: 2100KB
+
 flowguard:
   jwt:
     # No default on purpose: the app must not start with a secret that is public on GitHub.

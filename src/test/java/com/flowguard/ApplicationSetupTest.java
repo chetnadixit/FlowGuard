@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import io.swagger.v3.parser.OpenAPIV3Parser;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -29,8 +30,11 @@ class ApplicationSetupTest {
     private MockMvc mockMvc;
 
     @Test
-    void flywayCreatesTheUsersTable() {
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM users", Integer.class)).isZero();
+    void flywayCreatesTheTables() {
+        List<String> tables = jdbc.queryForList(
+                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'", String.class);
+
+        assertThat(tables).contains("users", "projects", "api_specs");
     }
 
     @Test

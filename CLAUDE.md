@@ -15,7 +15,7 @@ This is a portfolio project. The owner is a Java developer with about 1 year of 
 
 - [x] Phase 1: setup
 - [x] Phase 2: auth
-- [ ] Phase 3: projects and upload
+- [x] Phase 3: projects and upload
 - [ ] Phase 4: discovery
 - [ ] Phase 5: scan rules
 - [ ] Phase 6: report
@@ -71,7 +71,9 @@ Conventions:
 
 - Within a feature: controller, service, repository, entity, dto. Add only what is needed.
 - Use DTOs at the API boundary (never return entities), constructor injection, input validation and one global exception handler.
-- Errors use `ProblemDetail`. Throw `BadRequestException` (400) or `ConflictException` (409) from `common`. `common` never imports a feature package.
+- Errors use `ProblemDetail`. Throw `BadRequestException` (400), `NotFoundException` (404) or `ConflictException` (409) from `common`. `common` never imports a feature package.
+- Get the caller with `CurrentUser.from(jwt)`. Check access with `ProjectService.findReadable` (owner or ADMIN) or `findWritable` (owner only). Do not repeat ownership checks elsewhere.
+- Lists take `PageQuery` and return `PageResponse`.
 - Flyway owns the schema and Hibernate only validates it. Each phase adds its own migration. Never edit a migration that has been committed.
 - Every rule is its own class implementing `SecurityRule`. Spring injects all of them into the scan engine, so a new rule needs no engine change.
 - Rules run on the parsed OpenAPI document from `api_specs`, not on the endpoint tables, because those do not store input limits or response schemas.
@@ -82,10 +84,11 @@ Conventions:
 - Accept only `.json`, `.yaml` and `.yml` up to 2 MB, and check that the content is OpenAPI 3.
 - Reject a file with any `$ref` that does not start with `#/`, and keep the parser's own reference resolving off.
 - Follow internal references (`#/components/...`), including nested schemas and circular ones. Track visited references so that a circular schema cannot loop forever. Test nested, circular and external references.
+- Phase 4: guard against YAML aliases that expand to a huge document ("billion laughs") before the content reaches swagger-parser, and test it.
 - Hash passwords with BCrypt. Public registration always creates a USER.
 - Login gives one 1-hour JWT and no refresh token. Use Spring Security's own JWT support, not a separate library.
 - Someone else's project, scan or report returns 404, not 403, so its existence is not revealed.
-- ADMIN has read-only access to all projects, scans and reports. The first admin is promoted with a SQL command documented in the README.
+- ADMIN has read-only access to all projects, scans and reports, and gets 403 when changing someone else's project. The first admin is promoted with a SQL command documented in the README.
 - `JWT_SECRET` signs the tokens: at least 32 random bytes in Base64. It has no default, so the app will not start without it. Tests use their own value in `src/test/resources/config/application.yml`.
 - Secrets live in environment variables. Commit `.env.example`, never `.env`.
 
