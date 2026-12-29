@@ -14,7 +14,7 @@ This is a portfolio project. The owner is a Java developer with about 1 year of 
 ## Status
 
 - [x] Phase 1: setup
-- [ ] Phase 2: auth
+- [x] Phase 2: auth
 - [ ] Phase 3: projects and upload
 - [ ] Phase 4: discovery
 - [ ] Phase 5: scan rules
@@ -35,6 +35,12 @@ docker compose up -d           # start PostgreSQL on localhost:5433
 ```
 
 On Windows PowerShell use `.\mvnw.cmd`.
+
+Promote an admin after they register. They must log in again, because the role is stored in the token:
+
+```shell
+docker compose exec db psql -U flowguard -d flowguard -c "UPDATE users SET role = 'ADMIN' WHERE email = 'you@example.com'"
+```
 
 ## Versions
 
@@ -65,6 +71,7 @@ Conventions:
 
 - Within a feature: controller, service, repository, entity, dto. Add only what is needed.
 - Use DTOs at the API boundary (never return entities), constructor injection, input validation and one global exception handler.
+- Errors use `ProblemDetail`. Throw `BadRequestException` (400) or `ConflictException` (409) from `common`. `common` never imports a feature package.
 - Flyway owns the schema and Hibernate only validates it. Each phase adds its own migration. Never edit a migration that has been committed.
 - Every rule is its own class implementing `SecurityRule`. Spring injects all of them into the scan engine, so a new rule needs no engine change.
 - Rules run on the parsed OpenAPI document from `api_specs`, not on the endpoint tables, because those do not store input limits or response schemas.
@@ -79,6 +86,7 @@ Conventions:
 - Login gives one 1-hour JWT and no refresh token. Use Spring Security's own JWT support, not a separate library.
 - Someone else's project, scan or report returns 404, not 403, so its existence is not revealed.
 - ADMIN has read-only access to all projects, scans and reports. The first admin is promoted with a SQL command documented in the README.
+- `JWT_SECRET` signs the tokens: at least 32 random bytes in Base64. It has no default, so the app will not start without it. Tests use their own value in `src/test/resources/config/application.yml`.
 - Secrets live in environment variables. Commit `.env.example`, never `.env`.
 
 ## Database

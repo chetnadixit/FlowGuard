@@ -17,3 +17,9 @@ spring:
       ddl-auto: validate
     # Close the database session when the service method ends, not after the response is written.
     open-in-view: false
+
+flowguard:
+  jwt:
+    # No default on purpose: the app must not start with a secret that is public on GitHub.
+    secret: ${JWT_SECRET}
+    expiration: 1h

@@ -1,0 +1,4 @@
+# Overrides the main application.yml during tests only. This value protects nothing.
+flowguard:
+  jwt:
+    secret: dGVzdC1vbmx5LXNlY3JldC10aGF0LXByb3RlY3RzLW5vdGhpbmc=

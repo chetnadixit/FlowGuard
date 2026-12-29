@@ -2,7 +2,6 @@ package com.flowguard;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -42,15 +41,10 @@ class ApplicationSetupTest {
     }
 
     @Test
-    void requestsWithoutLoginAreRejected() throws Exception {
-        mockMvc.perform(get("/v3/api-docs")).andExpect(status().isUnauthorized());
-    }
-
-    @Test
     void springdocGeneratesOurApiDocs() throws Exception {
-        mockMvc.perform(get("/v3/api-docs").with(user("test")))
+        mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.openapi").exists());
+                .andExpect(jsonPath("$.info.title").value("FlowGuard API"));
     }
 
     @Test
