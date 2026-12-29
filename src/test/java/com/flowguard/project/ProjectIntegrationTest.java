@@ -1,8 +1,6 @@
 package com.flowguard.project;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -13,30 +11,21 @@ import com.flowguard.auth.TokenService;
 import com.flowguard.auth.User;
 import com.flowguard.auth.UserRepository;
 import com.jayway.jsonpath.JsonPath;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-/** Runs on a real port, because MockMvc skips the server's upload size limit. */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class ProjectIntegrationTest {
-
-    private static final String SPEC = "openapi: 3.0.3\npaths: {}\n";
 
     @Autowired
     private MockMvc mockMvc;
@@ -49,9 +38,6 @@ class ProjectIntegrationTest {
 
     @Autowired
     private JdbcTemplate jdbc;
-
-    @LocalServerPort
-    private int port;
 
     private String asha;
     private String ravi;
@@ -89,38 +75,6 @@ class ProjectIntegrationTest {
                 .andExpect(jsonPath("$.detail").value("Project not found"));
         getProject(ravi, id + 1000).andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Project not found"));
-    }
-
-    @Test
-    void onlyTheOwnerCanUploadAndEveryUploadIsKept() throws Exception {
-        long id = createProject(asha, "Shop");
-
-        upload(asha, id, "api.yaml", SPEC).andExpect(status().isCreated())
-                .andExpect(jsonPath("$.fileName").value("api.yaml"));
-        upload(asha, id, "api.json", "{\"openapi\": \"3.1.0\"}").andExpect(status().isCreated());
-        upload(ravi, id, "api.yaml", SPEC).andExpect(status().isNotFound());
-        upload(admin, id, "api.yaml", SPEC).andExpect(status().isForbidden());
-
-        assertThat(jdbc.queryForList("SELECT content FROM api_specs ORDER BY id", String.class))
-                .containsExactly(SPEC, "{\"openapi\": \"3.1.0\"}");
-    }
-
-    @Test
-    void anInvalidFileIsRejectedAndNotSaved() throws Exception {
-        long id = createProject(asha, "Shop");
-
-        upload(asha, id, "api.txt", SPEC).andExpect(status().isBadRequest());
-        upload(asha, id, "api.yaml", "swagger: '2.0'").andExpect(status().isBadRequest());
-
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM api_specs", Integer.class)).isZero();
-    }
-
-    @Test
-    void aFileOverTwoMegabytesIsRejected() throws Exception {
-        long id = createProject(asha, "Shop");
-
-        assertThat(uploadToRealServer(id, 1_900_000)).isEqualTo(201);
-        assertThat(uploadToRealServer(id, 2_200_000)).isEqualTo(413);
     }
 
     @Test
@@ -163,25 +117,5 @@ class ProjectIntegrationTest {
     private ResultActions list(String token, String query) throws Exception {
         return mockMvc.perform(get("/api/projects" + query).header("Authorization", token))
                 .andExpect(status().isOk());
-    }
-
-    private ResultActions upload(String token, long id, String fileName, String text) throws Exception {
-        MockMultipartFile file = new MockMultipartFile("file", fileName, null, text.getBytes());
-        return mockMvc.perform(multipart("/api/projects/" + id + "/spec").file(file).header("Authorization", token));
-    }
-
-    private int uploadToRealServer(long id, int fileSize) throws Exception {
-        String spec = SPEC + "#".repeat(fileSize - SPEC.length());
-        String body = "--xyz\r\nContent-Disposition: form-data; name=\"file\"; filename=\"api.yaml\"\r\n\r\n"
-                + spec + "\r\n--xyz--\r\n";
-        HttpRequest request = HttpRequest.newBuilder(
-                        URI.create("http://localhost:" + port + "/api/projects/" + id + "/spec"))
-                .header("Authorization", asha)
-                .header("Content-Type", "multipart/form-data; boundary=xyz")
-                .POST(HttpRequest.BodyPublishers.ofString(body))
-                .build();
-        try (HttpClient client = HttpClient.newHttpClient()) {
-            return client.send(request, HttpResponse.BodyHandlers.ofString()).statusCode();
-        }
     }
 }

@@ -16,7 +16,7 @@ This is a portfolio project. The owner is a Java developer with about 1 year of 
 - [x] Phase 1: setup
 - [x] Phase 2: auth
 - [x] Phase 3: projects and upload
-- [ ] Phase 4: discovery
+- [x] Phase 4: discovery
 - [ ] Phase 5: scan rules
 - [ ] Phase 6: report
 - [ ] Phase 7: Docker and CI
@@ -61,8 +61,8 @@ docker compose exec db psql -U flowguard -d flowguard -c "UPDATE users SET role 
 One Spring Boot application, packaged by feature under `com.flowguard`:
 
 - `auth`: register, login, users, JWT, security configuration
-- `project`: projects, file upload, ownership check
-- `discovery`: safe parsing, endpoint extraction
+- `project`: projects, ownership check
+- `discovery`: file upload, safe parsing, following references, endpoint extraction. Depends on `project`, never the other way round
 - `scan`: scan engine, score calculator, scans, findings. `scan.rule` holds `SecurityRule` and the rules
 - `report`: report API
 - `common`: global exception handler, shared errors
@@ -81,10 +81,11 @@ Conventions:
 ## Security
 
 - Analyse the uploaded file only. Never call the scanned API or fetch a remote reference.
-- Accept only `.json`, `.yaml` and `.yml` up to 2 MB, and check that the content is OpenAPI 3.
+- Accept only `.json`, `.yaml` and `.yml` up to 2 MB, and check that the content is OpenAPI 3.0 or 3.1. swagger-parser 2.1.49 cannot read 3.2.
 - Reject a file with any `$ref` that does not start with `#/`, and keep the parser's own reference resolving off.
-- Follow internal references (`#/components/...`), including nested schemas and circular ones. Track visited references so that a circular schema cannot loop forever. Test nested, circular and external references.
-- Phase 4: guard against YAML aliases that expand to a huge document ("billion laughs") before the content reaches swagger-parser, and test it.
+- Follow internal references (`#/components/...`), including nested schemas and circular ones. Track visited references so that a circular schema cannot loop forever. Use `RefResolver`: `resolve` for one reference, `resolveAll` for a schema and everything nested in it.
+- `OpenApiParser` is the only way to parse a file. `DocumentChecker` limits the size after YAML aliases are expanded ("billion laughs"), and swagger-parser gets the checked data, not the original text.
+- Do not skip parts of a file silently. Report them in `ParsedSpec.warnings`.
 - Hash passwords with BCrypt. Public registration always creates a USER.
 - Login gives one 1-hour JWT and no refresh token. Use Spring Security's own JWT support, not a separate library.
 - Someone else's project, scan or report returns 404, not 403, so its existence is not revealed.

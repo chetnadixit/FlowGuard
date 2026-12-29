@@ -1,4 +1,4 @@
-package com.flowguard.project;
+package com.flowguard.discovery;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

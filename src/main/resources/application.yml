@@ -17,6 +17,10 @@ spring:
       ddl-auto: validate
     # Close the database session when the service method ends, not after the response is written.
     open-in-view: false
+    properties:
+      hibernate:
+        # Loads child rows for up to 100 parents in one query, instead of one query per parent (N+1).
+        default_batch_fetch_size: 100
 
   # Larger uploads are refused with 413 before our code reads them.
   servlet:

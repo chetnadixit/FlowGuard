@@ -34,7 +34,7 @@ class ApplicationSetupTest {
         List<String> tables = jdbc.queryForList(
                 "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'", String.class);
 
-        assertThat(tables).contains("users", "projects", "api_specs");
+        assertThat(tables).contains("users", "projects", "api_specs", "endpoints", "endpoint_parameters");
     }
 
     @Test

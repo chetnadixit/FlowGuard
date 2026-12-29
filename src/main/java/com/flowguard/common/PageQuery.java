@@ -19,4 +19,8 @@ public record PageQuery(
     public Pageable newestFirst() {
         return PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id"));
     }
+
+    public Pageable oldestFirst() {
+        return PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "id"));
+    }
 }
